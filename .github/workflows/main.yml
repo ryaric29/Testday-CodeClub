@@ -1,4 +1,3 @@
-
 name: Update Testday Calendar
 
 on:
@@ -7,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   update-calendar:
@@ -38,3 +37,17 @@ jobs:
           name: testday-assessments
           path: server/assessments.json
           retention-days: 7
+
+      - name: Commit updated assessment data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add server/assessments.json
+
+          if git diff --cached --quiet; then
+            echo "No assessment changes."
+          else
+            git commit -m "Update school assessment data"
+            git push
+          fi
