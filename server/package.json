@@ -5,6 +5,7 @@
   "description": "Testday school calendar parser",
   "main": "calendar.js",
   "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
     "parse-calendar": "node calendar.js",
     "update-calendar": "node fetch-calendar.js && node calendar.js"
   },

@@ -360,7 +360,7 @@ function formatAssessmentDate(value) {
   });
 }
 
-function showConfirmation(assessments, previewError = "") {
+function showConfirmation(assessments, previewError = "", verificationSent = false) {
   const preview = assessments
     .slice(0, 8)
     .map(
@@ -450,7 +450,9 @@ function showConfirmation(assessments, previewError = "") {
           ${state.courses.length === 1 ? "class are" : "classes are"}
           saved for
           <span>${escapeHtml(state.email)}</span>.
-          Email reminders are not active yet.
+          ${verificationSent
+            ? "Check your inbox and verify your email to activate reminders."
+            : "Email reminders are not active yet."}
         </p>
 
         ${assessmentSection}
@@ -582,6 +584,7 @@ async function submitPreferences() {
     showConfirmation(
       assessments,
       previewError,
+      result.verificationSent === true,
     );
   } catch (error) {
     showError(
