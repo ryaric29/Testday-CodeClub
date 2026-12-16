@@ -460,13 +460,141 @@ svg {
 
 .confirmation-card {
   position: relative;
-  width: min(100%, 32rem);
+  width: min(100%, 48rem);
   padding: 3rem;
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 2rem;
   background: #151515;
   box-shadow: 0 25px 90px rgb(0 0 0 / 0.35);
   text-align: center;
+}
+
+.assessment-preview {
+  margin-top: 2rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  text-align: left;
+}
+
+.assessment-heading,
+.assessment-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.assessment-heading h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.assessment-heading p,
+.assessment-calendar-note,
+.assessment-help {
+  color: rgb(255 255 255 / 0.48);
+  font-size: 0.8rem;
+}
+
+.assessment-heading p {
+  margin: 0.4rem 0 0;
+}
+
+.assessment-calendar-note {
+  text-align: right;
+}
+
+.assessment-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assessment-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 0.025);
+}
+
+.assessment-details {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.assessment-title-row {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.assessment-title-row strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.assessment-countdown {
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(232 185 62 / 0.13);
+  color: #f2cb5e;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.assessment-meta {
+  color: rgb(255 255 255 / 0.48);
+  font-size: 0.78rem;
+}
+
+.assessment-action {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.75rem;
+}
+
+.assessment-action:hover {
+  border-color: rgb(232 185 62 / 0.7);
+  color: #f2cb5e;
+}
+
+.assessment-empty {
+  padding: 1rem;
+  border: 1px dashed rgb(255 255 255 / 0.16);
+  border-radius: 0.9rem;
+  color: rgb(255 255 255 / 0.58);
+  font-size: 0.85rem;
+}
+
+.hidden-assessments {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.hidden-assessments h3 {
+  margin: 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.assessment-help {
+  margin: 1rem 0 0;
+  line-height: 1.5;
 }
 
 .confirmation-icon {
@@ -589,4 +717,74 @@ svg {
   .confirmation-card h1 {
     font-size: 1.875rem;
   }
+
+  .assessment-heading,
+  .assessment-item {
+    align-items: flex-start;
+  }
+
+  .assessment-heading {
+    flex-direction: column;
+  }
+
+  .assessment-calendar-note {
+    text-align: left;
+  }
+
+  .assessment-item {
+    padding: 0.85rem;
+  }
+}
+/* Hide/Restore button styles */
+.assessment-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.03);
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.assessment-item small {
+  color: rgb(255 255 255 / 0.6);
+  white-space: nowrap;
+}
+
+.hide-button,
+.restore-button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 160ms ease;
+}
+
+.hide-button:hover {
+  border-color: rgb(232 185 62 / 0.7);
+  color: #e8b93e;
+}
+
+.restore-button:hover {
+  border-color: rgb(74 222 128 / 0.7);
+  color: #4ade80;
+}
+
+.hidden-assessments {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.hidden-assessments h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
 }

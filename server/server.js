@@ -5,10 +5,12 @@ const path = require("path");
 const os = require("os");
 const crypto = require("crypto");
 const Database = require("better-sqlite3");
+const { canonicalCourse } = require("./course-names");
 const {
   isEmailConfigured,
   sendVerificationEmail,
-  startReminderScheduler
+  startReminderScheduler,
+  preferenceAssessmentKey
 } = require("./reminders");
 
 const app = express();
@@ -18,6 +20,7 @@ const PORT = process.env.PORT || 3000;
 const dbPath = process.env.TESTDAY_DB_PATH || path.join(os.homedir(), "testday.db");
 const db = new Database(dbPath);
 const calendarPath = path.join(__dirname, "assessments.json");
+const coursesPath = path.join(__dirname, "courses.json");
 
 app.use(express.json());
 
@@ -31,6 +34,8 @@ db.exec(`
     timezone TEXT NOT NULL,
     unsubscribe_token TEXT,
     email_verification_token TEXT,
+    management_token TEXT,
+    excluded_assessments TEXT NOT NULL DEFAULT '[]',
     reminders_enabled INTEGER NOT NULL DEFAULT 0,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   )
@@ -46,6 +51,12 @@ if (!preferenceColumns.has("unsubscribe_token")) {
 if (!preferenceColumns.has("email_verification_token")) {
   db.exec("ALTER TABLE preferences ADD COLUMN email_verification_token TEXT");
 }
+if (!preferenceColumns.has("management_token")) {
+  db.exec("ALTER TABLE preferences ADD COLUMN management_token TEXT");
+}
+if (!preferenceColumns.has("excluded_assessments")) {
+  db.exec("ALTER TABLE preferences ADD COLUMN excluded_assessments TEXT NOT NULL DEFAULT '[]'");
+}
 if (!preferenceColumns.has("reminders_enabled")) {
   db.exec("ALTER TABLE preferences ADD COLUMN reminders_enabled INTEGER NOT NULL DEFAULT 0");
 }
@@ -57,6 +68,15 @@ const saveToken = db.prepare(
 );
 for (const row of missingTokens) {
   saveToken.run(crypto.randomBytes(32).toString("hex"), row.id);
+}
+const missingManagementTokens = db.prepare(
+  "SELECT id FROM preferences WHERE management_token IS NULL"
+).all();
+const saveManagementToken = db.prepare(
+  "UPDATE preferences SET management_token = ? WHERE id = ?"
+);
+for (const row of missingManagementTokens) {
+  saveManagementToken.run(crypto.randomBytes(32).toString("hex"), row.id);
 }
 const unverifiedPreferences = db.prepare(`
   SELECT id FROM preferences
@@ -86,6 +106,10 @@ db.exec(`
   ON preferences (email_verification_token)
 `);
 db.exec(`
+  CREATE UNIQUE INDEX IF NOT EXISTS preferences_management_token
+  ON preferences (management_token)
+`);
+db.exec(`
   CREATE TABLE IF NOT EXISTS reminder_deliveries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     preference_id INTEGER NOT NULL REFERENCES preferences(id),
@@ -103,7 +127,10 @@ db.exec(`
 app.use(express.static(path.join(__dirname, "..")));
 
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok" });
+  res.json({
+    status: "ok",
+    emailRemindersActive: isEmailConfigured()
+  });
 });
 
 app.get("/api/unsubscribe/:token", (req, res) => {
@@ -145,50 +172,6 @@ app.get("/api/verify/:token", (req, res) => {
   `);
 });
 
-function normalizeCourseName(value) {
-  return value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
-}
-
-const courseAliases = {
-  "ap lang": "ap language",
-  "ap english language and composition": "ap language",
-  "ap lit": "ap literature",
-  "ap english literature": "ap literature",
-  "ap macro": "ap macroeconomics",
-  "ap micro": "ap microeconomics",
-  "ap chem": "ap chemistry",
-  "ap psych": "ap psychology",
-  "ap gov": "ap government",
-  "ap stats": "ap statistics",
-  "ma1": "math analysis i",
-  "ma 1": "math analysis i",
-  "ma i": "math analysis i",
-  "math analysis 1": "math analysis i",
-  "ma2": "math analysis ii",
-  "ma 2": "math analysis ii",
-  "ma ii": "math analysis ii",
-  "math analysis 2": "math analysis ii",
-  "spanish i": "spanish 1",
-  "spanish ii": "spanish 2",
-  "english 2": "english ii",
-  "algebra i": "algebra 1 honors",
-  "algebra 1": "algebra 1 honors",
-  "calculus ab": "ap calculus ab",
-  "calculus bc": "ap calculus bc"
-};
-
-function canonicalCourse(value) {
-  const normalized = normalizeCourseName(value);
-  return courseAliases[normalized] || normalized;
-}
-
 function getSchoolDate() {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
@@ -220,17 +203,15 @@ function readAssessments() {
 app.get("/api/courses", (req, res) => {
   try {
     const assessments = readAssessments();
-
-    const courses = [
-      ...new Set(
-        assessments
-          .map((assessment) => assessment.className)
-          .filter(
-            (course) =>
-              typeof course === "string" && course.trim().length > 0,
-          ),
-      ),
-    ].sort((a, b) => a.localeCompare(b));
+    const catalog = fs.existsSync(coursesPath)
+      ? JSON.parse(fs.readFileSync(coursesPath, "utf8"))
+      : [];
+    const courses = [...new Set([
+      ...(Array.isArray(catalog) ? catalog : []),
+      ...assessments
+        .map(assessment => assessment.className)
+        .filter(course => typeof course === "string" && course.trim().length > 0),
+    ])].sort((a, b) => a.localeCompare(b));
 
     res.json(courses);
   } catch (error) {
@@ -292,8 +273,47 @@ app.post("/api/upcoming-assessments", (req, res) => {
   }
 });
 
+app.post("/api/preferences/:token/excluded-assessments", (req, res) => {
+  const { assessmentKey, hidden } = req.body || {};
+  if (typeof assessmentKey !== "string" || typeof hidden !== "boolean") {
+    return res.status(400).json({ error: "Provide an assessment and whether to hide it." });
+  }
+
+  const preference = db.prepare(`
+    SELECT id, excluded_assessments FROM preferences WHERE management_token = ?
+  `).get(req.params.token);
+  if (!preference) {
+    return res.status(404).json({ error: "These reminder settings could not be found." });
+  }
+
+  try {
+    if (!readAssessments().some(assessment => preferenceAssessmentKey(assessment) === assessmentKey)) {
+      return res.status(404).json({ error: "That test is no longer in the school calendar." });
+    }
+
+    let excluded = [];
+    try {
+      const saved = JSON.parse(preference.excluded_assessments || "[]");
+      if (Array.isArray(saved)) excluded = saved;
+    } catch {}
+
+    const excludedSet = new Set(excluded);
+    if (hidden) excludedSet.add(assessmentKey);
+    else excludedSet.delete(assessmentKey);
+
+    db.prepare("UPDATE preferences SET excluded_assessments = ? WHERE id = ?")
+      .run(JSON.stringify([...excludedSet]), preference.id);
+    res.json({ hidden, assessmentKey });
+  } catch (error) {
+    res.status(500).json({ error: error.message || "Could not update this test." });
+  }
+});
+
 app.post("/api/preferences", async (req, res) => {
-  const { email, courses, reminders, time, timezone } = req.body || {};
+  const {
+    email, courses, reminders, time, timezone,
+    excludedAssessments = []
+  } = req.body || {};
 
   let validTimezone = false;
 
@@ -319,6 +339,9 @@ app.post("/api/preferences", async (req, res) => {
       day => Number.isInteger(day) && day >= 0 && day <= 365
     ) ||
     reminders.length === 0 ||
+    !Array.isArray(excludedAssessments) ||
+    excludedAssessments.length > 1000 ||
+    !excludedAssessments.every(key => typeof key === "string") ||
     typeof time !== "string" ||
     !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ||
     !validTimezone
@@ -329,6 +352,11 @@ app.post("/api/preferences", async (req, res) => {
   }
 
   try {
+    const validAssessmentKeys = new Set(readAssessments().map(preferenceAssessmentKey));
+    const savedExclusions = [...new Set(
+      excludedAssessments.filter(key => validAssessmentKeys.has(key))
+    )];
+
     db.prepare(`
       UPDATE preferences SET reminders_enabled = 0, email_verification_token = NULL
       WHERE lower(email) = lower(?)
@@ -336,12 +364,14 @@ app.post("/api/preferences", async (req, res) => {
 
     const save = db.prepare(`
       INSERT INTO preferences
-        (email, courses, reminders, time, timezone, unsubscribe_token, email_verification_token)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+        (email, courses, reminders, time, timezone, unsubscribe_token,
+         email_verification_token, management_token, excluded_assessments)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const unsubscribeToken = crypto.randomBytes(32).toString("hex");
     const verificationToken = crypto.randomBytes(32).toString("hex");
+    const managementToken = crypto.randomBytes(32).toString("hex");
     const result = save.run(
       email.trim(),
       JSON.stringify(courses.map(course => course.trim())),
@@ -349,7 +379,9 @@ app.post("/api/preferences", async (req, res) => {
       time,
       timezone,
       unsubscribeToken,
-      verificationToken
+      verificationToken,
+      managementToken,
+      JSON.stringify(savedExclusions)
     );
 
     let verificationSent = false;
@@ -371,7 +403,8 @@ app.post("/api/preferences", async (req, res) => {
         ? "Preferences saved. Check your email to verify your address."
         : "Preferences saved. Email reminders are not active yet.",
       verificationSent,
-      id: result.lastInsertRowid
+      id: result.lastInsertRowid,
+      managementToken
     });
   } catch {
     res.status(500).json({

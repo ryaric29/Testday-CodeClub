@@ -9,14 +9,14 @@ const SCHOOL_TIME_ZONE = "America/New_York";
 const classes = [
     { name: "AP Physics 2", matches: ["AP Physics 2", "AP 2", "AP2"] },
     {
-        name: "AP Physics C: Mechanics",
+        name: "AP Physics C Mechanics",
         matches: [
-            "AP Physics C Mechanics", "AP Physics C: Mechanics", "AP Physics C - Mechanics",
+            "AP Physics C Mechanics", "AP Physics C Mechanics", "AP Physics C - Mechanics",
             "AP Physics C Mech", "AP Physics C MECH", "APC Mech", "AP C Mech"
         ]
     },
     {
-        name: "AP Physics C: E&M",
+        name: "AP Physics C Electricity and Magnetism",
         matches: [
             "AP Physics C Electricity and Magnetism", "AP Physics C: Electricity and Magnetism",
             "AP Physics C Electromagnetism", "AP Physics C E&M", "AP Physics C EM",
@@ -26,7 +26,7 @@ const classes = [
     { name: "AP Psychology", matches: ["AP Psychology"] },
     { name: "AP Microeconomics", matches: ["AP Micro", "AP Microeconomics"] },
     {
-        name: "AP Literature",
+        name: "AP English Literature & Composition",
         matches: [
             "AP Lit", "AP Literature",
             "AP English Literature and Composition",
@@ -34,7 +34,7 @@ const classes = [
         ]
     },
     {
-        name: "AP Language",
+        name: "AP English Language & Composition",
         matches: [
             "AP Lang", "APLang", "P Lang&Comp",
             "AP English Language and Composition",
@@ -53,33 +53,31 @@ const classes = [
         name: "Calculus Honors",
         matches: ["Calc H", "Calc Honors", "Calculus H", "Calculus Honors", "Honors Calculus"]
     },
-    { name: "Calculus III", matches: ["Calc III", "Calculus III", "MAT 397"] },
-    { name: "Pre-Calculus", matches: ["Pre-Calc", "Pre Calc", "Pre-Calculus"] },
+    { name: "MAT 397: Calculus III", matches: ["Calc III", "Calculus III", "MAT 397"] },
+    { name: "Pre-Calculus Honors", matches: ["Pre-Calc", "Pre Calc", "Pre-Calculus", "Pre-Calculus Honors"] },
     {
-        name: "Algebra 1 Honors",
+        name: "Algebra I Honors",
         matches: [
             "Algebra 1 Honors", "Algebra I Honors", "Alg 1 Honors",
             "Grade 9 Algebra", "Algebra I", "Algebra 1", "Alg I", "Alg 1"
         ]
     },
-    { name: "Algebra 2", matches: ["Algebra 2", "Algebra II", "Alg 2"] },
-    { name: "Math Analysis I", matches: ["Math Analysis I", "MA1", "MA 1", "MA I"] },
-    { name: "Math Analysis II", matches: ["Math Analysis II", "MAII", "MA II", "MA2", "MA 2"] },
-    { name: "Geometry", matches: ["Geometry"] },
+    { name: "Algebra II/Trigonometry Honors", matches: ["Algebra 2", "Algebra II", "Algebra II Trigonometry Honors", "Alg 2"] },
+    { name: "Math Analysis I Honors", matches: ["Math Analysis I", "Math Analysis I Honors", "MA1", "MA 1", "MA I"] },
+    { name: "Math Analysis II Honors", matches: ["Math Analysis II", "Math Analysis II Honors", "MAII", "MA II", "MA2", "MA 2"] },
+    { name: "Geometry Honors", matches: ["Geometry Honors", "Geometry"] },
     { name: "AP Statistics", matches: ["AP Statistics", "AP Stats"] },
     {
         name: "Chemistry Honors",
         matches: [
             "Chemistry Quiz Honors", "Honors Chem", "Chem H", "Chem Honors",
-            "Chemistry Honors", "Sophomore Honors Chemistry"
+            "Chemistry Honors", "Sophomore Honors Chemistry", "Chemistry"
         ]
     },
     { name: "AP Chemistry", matches: ["AP Chemistry", "AP Chem"] },
     { name: "Organic Chemistry", matches: ["Organic Chemistry", "Organic Chem"] },
-    { name: "Thermochemistry", matches: ["Thermochemistry"] },
-    { name: "Chemistry", matches: ["Chemistry"] },
     {
-        name: "Honors Physics",
+        name: "Physics Honors",
         matches: [
             "Physics Honors", "Honors Physics", "Physics H", "H Physics",
             "9th Grade Physics", "Honors Gravitation"
@@ -97,36 +95,46 @@ const classes = [
     },
     { name: "AP Macroeconomics", matches: ["AP Macro", "AP Macroeconomics"] },
     {
-        name: "AP Government",
-        matches: ["AP Gov", "AP United States Government and Politics", "AP US Government"]
+        name: "AP US Government and Politics",
+        matches: ["AP Gov", "AP United States Government and Politics", "AP US Government", "AP US Government and Politics"]
     },
     {
-        name: "AP US History",
+        name: "AP United States History",
         matches: ["APUSH", "AP US History", "AP United States History"]
+    },
+    { name: "Global Studies Honors", matches: ["Global Studies", "Global Studies Honors"] },
+    {
+        name: "Intro to Research & Financial Literacy",
+        matches: ["Intro to Research", "Introduction to Research", "Research and Financial Literacy", "Intro to Research and Financial Literacy"]
     },
     {
         name: "AP Computer Science Principles",
-        matches: ["AP Computer Science Principles", "AP CSP", "AP CSPSecurity"]
+        matches: ["AP Computer Science Principles", "AP CSP"]
     },
     {
         name: "AP Computer Science",
-        matches: ["AP Computer Science Test", "AP CS Test"]
+        matches: ["AP Computer Science Test", "AP CS Test"],
+        includeInCatalog: false
     },
     { name: "AP Seminar", matches: ["AP Seminar"] },
     { name: "AP Research", matches: ["AP Research"] },
+    { name: "American Film /Financial Literacy", matches: ["American Film", "American Film Financial Literacy"] },
+    { name: "SOC 101: Introduction to Sociology", matches: ["SOC 101", "SOC101", "Introduction to Sociology"] },
+    { name: "The Global Challenge", matches: ["The Global Challenge", "Global Challenge"] },
+    { name: "WGS 101: Women’s and Gender Studies", matches: ["WGS 101", "WGS101", "Women’s and Gender Studies"] },
     {
-        name: "US History I Honors",
-        matches: ["US History I Honors", "US History I H", "US I H", "US1 H", "US I History IH"]
+        name: "U.S. History I Honors",
+        matches: ["U.S. History I Honors", "US History I Honors", "US History I H", "US I H", "US1 H", "US I History IH"]
     },
     {
-        name: "US History I",
-        matches: ["US History I", "USI", "US1", "US I", "United States History I"]
+        name: "U.S. History I Honors",
+        matches: ["U.S. History I", "US History I", "USI", "US1", "US I", "United States History I"]
     },
     {
-        name: "US History II Honors",
-        matches: ["US History II Honors", "US 2 Honors", "USII H"]
+        name: "U.S. History II Honors",
+        matches: ["U.S. History II Honors", "US History II Honors", "US 2 Honors", "USII H"]
     },
-    { name: "US History II", matches: ["US History II", "US II", "USII", "US2"] },
+    { name: "U.S. History II Honors", matches: ["U.S. History II", "US History II", "US II", "USII", "US2"] },
     {
         name: "English I Honors",
         matches: ["English I H", "English I Hon", "English 1 Honors", "English I Honors", "ELA I H", "ELA IH"]
@@ -138,24 +146,28 @@ const classes = [
             "English 10H", "English 10 Honors", "ELA II H"
         ]
     },
-    { name: "English II", matches: ["English II", "English 2", "English 10", "ELA II"] },
+    { name: "English II Honors", matches: ["English IIH", "English II H", "English 2 Honors", "English II Honors",
+            "English 10H", "English 10 Honors", "ELA II H",
+            "TEWWG", "Their Eyes Were Watching God"] },
+    
     {
         name: "English III Honors",
         matches: ["English III H", "English 3 Honors", "ELA III H"]
     },
-    { name: "English III", matches: ["English III", "English 3"] },
+    { name: "English III Honors", matches: ["English III", "English 3"] },
     {
         name: "English IV Honors",
         matches: ["English IV H", "English 4 Honors", "ELA IV H"]
     },
+    { name: "English IV Honors", matches: ["English IV", "English 4"] },
     {
         name: "WRT 105: Practices of Academic Writing",
         matches: ["WRT 105", "WRT105", "Practices of Academic Writing"]
     },
-    { name: "Spanish 1", matches: ["Spanish 1", "Spanish I"] },
-    { name: "Spanish 2", matches: ["Spanish 2", "Spanish II", "SP2"] },
-    { name: "Spanish 3 Honors", matches: ["Spanish 3 Honors", "Spanish III Honors", "Spanish 3H", "Spanish III H"] },
-    { name: "Spanish 3", matches: ["Spanish 3", "Spanish III"] },
+    { name: "Spanish I", matches: ["Spanish 1", "Spanish I"] },
+    { name: "Spanish II", matches: ["Spanish 2", "Spanish II", "SP2"] },
+    { name: "Spanish III Honors", matches: ["Spanish 3", "Spanish III", "Spanish 3 Honors", "Spanish III Honors", "Spanish 3H", "Spanish III H"] },
+    { name: "Spanish III Honors", matches: ["Spanish 3", "Spanish III"] },
     {
         name: "Spanish Conversation & Culture",
         matches: [
@@ -164,28 +176,33 @@ const classes = [
             "Spanish III Conversation and Culture"
         ]
     },
-    { name: "SPA201", matches: ["SPA201", "SP201", "SPA 201"] },
+    { name: "SPA 201: Intermediate Spanish", matches: ["SPA201", "SP201", "SPA 201", "Intermediate Spanish"] },
     { name: "French I", matches: ["French I"] },
     { name: "French II", matches: ["French II"] },
-    { name: "French III", matches: ["French III", "FRE 201"] },
+    { name: "French III Honors", matches: ["French III", "French III Honors"] },
+    { name: "French 201: Intermediate French", matches: ["FRE 201", "French 201", "Intermediate French"] },
     { name: "Mandarin I", matches: ["Mandarin I", "Mandarin 1"] },
-    { name: "Digital Media", matches: ["Digital Media", "Introduction to Digital Media"] },
+    { name: "Mandarin II", matches: ["Mandarin II", "Mandarin 2"] },
+    { name: "Mandarin III Honors", matches: ["Mandarin III", "Mandarin III Honors", "Mandarin 3 Honors"] },
+    { name: "AP Chinese Language & Culture", matches: ["AP Chinese Language", "AP Chinese Language and Culture", "AP Chinese"] },
+    { name: "AP Spanish Language & Culture", matches: ["AP Spanish Language", "AP Spanish Language and Culture", "AP Spanish"] },
+    { name: "Intro to Digital Media", matches: ["Digital Media", "Introduction to Digital Media", "Intro to Digital Media"] },
     { name: "Digital Electronics", matches: ["Digital Electronics"] },
-    { name: "Adobe Illustrator", matches: ["Adobe Illustrator"] },
-    { name: "Logic Pro", matches: ["Logic Pro"] },
-    { name: "Fashion", matches: ["Fashion", "Fashion Design"] },
-    { name: "Apparel Design", matches: ["Apparel Design"] },
-    { name: "Nutrition", matches: ["Nutrition"] },
-    { name: "Health", matches: ["Health"] },
+    { name: "Adobe Illustrator", matches: ["Adobe Illustrator"], includeInCatalog: false },
+    { name: "Logic Pro", matches: ["Logic Pro"], includeInCatalog: false },
+    { name: "Foundations in Fashion Design", matches: ["Fashion Design", "Foundations in Fashion Design"] },
+    { name: "Apparel Design I", matches: ["Apparel Design"] },
+    { name: "Nutrition Food and Health", matches: ["Nutrition", "Nutrition Food and Health"] },
+    { name: "Health and Wellness", matches: ["Health", "Health and Wellness"] },
     { name: "ECS 102", matches: ["ECS 102", "ECS-102"] },
-    { name: "Forensic Science", matches: ["Forensic Science"] },
-    { name: "Intro to Law and Justice", matches: ["Intro to Law and Justice"] },
+    { name: "CHE 113: Forensic Science", matches: ["Forensic Science", "CHE 113"] },
+    { name: "Introduction to Law & Justice", matches: ["Intro to Law and Justice", "Introduction to Law and Justice"] },
     {
-        name: "Intro to Business",
+        name: "Introduction to Business Management",
         matches: ["Intro to Business", "Intro to Bus", "Introduction to Business Management"]
     },
     {
-        name: "Financial Markets and Financial Institutions",
+        name: "FIN 218: Financial Markets and Institutions",
         matches: [
             "FMFI", "FMAI", "Financial Markets and Institutions",
             "Financial Markets and Financial Institutions",
@@ -193,11 +210,11 @@ const classes = [
         ]
     },
     {
-        name: "Financial Accounting",
+        name: "ACC 151: Introduction to Financial Accounting",
         matches: ["Financial Accounting", "Accounting", "ACC 151 Introduction to Financial Accounting"]
     },
     {
-        name: "Business Analytics",
+        name: "MGMT 116: Quantitative Analysis with Application for Business",
         matches: [
             "Business Analytics",
             "MGMT 116 Quantitative Analysis with Application for Business"
@@ -206,6 +223,71 @@ const classes = [
     { name: "Roadmap to Computing", matches: ["Roadmap to Computing", "CS 100 Roadmap to Computing"] }
 ];
 
+// Additional 2026-27 catalog courses. Their official names are recognized
+// directly in calendar titles, so students can select them as the school adds tests.
+const additionalCatalogCourses = [
+    "Physical Education",
+    "Social Issues",
+    "First Aid",
+    "Family Living",
+    "AP 2-D Art and Design",
+    "Art of Gaming",
+    "Drawing Fundamentals",
+    "Painting",
+    "Band",
+    "Band 2",
+    "Music Appreciation",
+    "Chorus",
+    "Introduction to Aerospace Engineering",
+    "Aerospace Engineering Principals",
+    "Applied Aerospace Engineering",
+    "Aerospace Engineering Seminar",
+    "Space Systems",
+    "Introduction to Engineering Design",
+    "Engineering Design Lab",
+    "Introduction to Automotive Technology",
+    "Systems Analysis",
+    "Senior Capstone",
+    "Fundamentals of 2D Design & Drawing",
+    "Foundations of Graphic Design Through Art History",
+    "Graphic Design Studio I",
+    "Graphic Design Studio II/Professional Practice & Design",
+    "Intro to Programming",
+    "An Introduction to Artificial Intelligence",
+    "Game Architecture & Design",
+    "Computer Science Capstone",
+    "Game Modification & Development",
+    "CPS 155: Intro. to Cybersecurity",
+    "Introduction to Game Design",
+    "Culinary Essentials I",
+    "Introduction to Culinology",
+    "Chemistry of Food",
+    "Nutrition Food and Health",
+    "Culinary Essentials II",
+    "Advanced Culinology",
+    "Microbiology of Food",
+    "Intro to Broadcast Media",
+    "Graphics & Animation",
+    "Advanced Video and Audio Production",
+    "Capstone in Broadcast Media",
+    "Apparel Design I",
+    "Fashion Art & Design I",
+    "Apparel Design II",
+    "Fashion Art & Design II",
+    "Fashion Art & Design III",
+    "Apparel Design III",
+    "Entrepreneurship",
+    "Constitutional Law",
+    "Intro. to the Analysis of Public Policy",
+    "Criminology",
+    "Senior Seminar in Law/Financial Literacy"
+];
+
+for (const name of new Set(additionalCatalogCourses)) {
+    if (!classes.some(classInfo => classInfo.name === name)) {
+        classes.push({ name, matches: [name] });
+    }
+}
 function decodeCalendarText(value) {
     return String(value ?? "")
         .replace(/\\n/gi, " ")
@@ -296,10 +378,30 @@ function findClassMatch(summaryText) {
             };
         }
 
+        const matchedClass = classes.find(
+            item => item.name === bestClassNames[0]
+        ) ?? null;
+
+        // Physics C is calculus-based in the catalog. An explicit Physics C
+        // alias plus "algebra-based" in the same title is a conflict, not a match.
+        const physicsCNames = new Set([
+            "AP Physics C Mechanics",
+            "AP Physics C Electricity and Magnetism"
+        ]);
+        if (
+            matchedClass &&
+            physicsCNames.has(matchedClass.name) &&
+            /\balgebra based\b|\bnon calculus\b|\bnoncalculus\b/.test(normalized)
+        ) {
+            return {
+                matchedClass: null,
+                ambiguous: true,
+                matchedBy: "conflicting-course-details"
+            };
+        }
+
         return {
-            matchedClass: classes.find(
-                item => item.name === bestClassNames[0]
-            ) ?? null,
+            matchedClass,
             ambiguous: false,
             matchedBy: "course-alias",
             matchedAlias: bestMatches[0].alias
@@ -316,7 +418,7 @@ function findClassMatch(summaryText) {
     if (genericAlgebraAssessment) {
         return {
             matchedClass: classes.find(
-                item => item.name === "Algebra 1 Honors"
+                item => item.name === "Algebra I Honors"
             ) ?? null,
             ambiguous: false,
             matchedBy: "school-rule-generic-algebra-assessment"
@@ -383,7 +485,7 @@ function findClassMatch(summaryText) {
         if (matchesEM) {
             return {
                 matchedClass: classes.find(
-                    item => item.name === "AP Physics C: E&M"
+                    item => item.name === "AP Physics C Electricity and Magnetism"
                 ) ?? null,
                 ambiguous: false,
                 matchedBy: "ap-physics-c-topic"
@@ -393,7 +495,7 @@ function findClassMatch(summaryText) {
         if (matchesMechanics) {
             return {
                 matchedClass: classes.find(
-                    item => item.name === "AP Physics C: Mechanics"
+                    item => item.name === "AP Physics C Mechanics"
                 ) ?? null,
                 ambiguous: false,
                 matchedBy: "ap-physics-c-topic"
@@ -430,7 +532,7 @@ function findClassMatch(summaryText) {
     if (singleGrade9 && mentionsAlgebra) {
         return {
             matchedClass: classes.find(
-                item => item.name === "Algebra 1 Honors"
+                item => item.name === "Algebra I Honors"
             ) ?? null,
             ambiguous: false,
             matchedBy: "school-rule-grade-9-algebra"
@@ -440,7 +542,7 @@ function findClassMatch(summaryText) {
     if (singleGrade9 && mentionsPhysics && !mentionsAPPhysics) {
         return {
             matchedClass: classes.find(
-                item => item.name === "Honors Physics"
+                item => item.name === "Physics Honors"
             ) ?? null,
             ambiguous: false,
             matchedBy: "school-rule-grade-9-physics"
@@ -463,7 +565,7 @@ function findClassMatch(summaryText) {
         if (!explicitlyHonors) {
             return {
                 matchedClass: classes.find(
-                    item => item.name === "English II"
+                    item => item.name === "English II Honors"
                 ) ?? null,
                 ambiguous: false,
                 matchedBy: "school-rule-grade-10-english"
@@ -708,3 +810,10 @@ fs.writeFileSync(
 );
 
 console.log("\nAssessment data saved to assessments.json");
+
+const coursesPath = path.join(__dirname, "courses.json");
+fs.writeFileSync(
+    coursesPath,
+    JSON.stringify([...new Set(classes.filter(classInfo => classInfo.includeInCatalog !== false).map(classInfo => classInfo.name))].sort((a, b) => a.localeCompare(b)), null, 2)
+);
+console.log("Course catalog saved to courses.json");

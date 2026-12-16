@@ -2,6 +2,10 @@ basic.ics
 node_modules/
 .env
 # Local student preference database and SQLite journal files
+testday.db
+testday.db-journal
+testday.db-wal
+testday.db-shm
 server/testday.db
 server/testday.db-journal
 server/testday.db-wal

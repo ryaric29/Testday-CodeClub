@@ -21,23 +21,62 @@ function escapeHtml(value) {
 
 function isEmailConfigured() {
   return Boolean(
-    process.env.RESEND_API_KEY &&
-    process.env.RESEND_FROM_EMAIL &&
+    process.env.BREVO_API_KEY &&
+    process.env.BREVO_FROM_EMAIL &&
     process.env.PUBLIC_APP_URL
   );
 }
 
-async function sendEmail({ to, subject, text, html, idempotencyKey }) {
-  const response = await fetch("https://api.resend.com/emails", {
+function preferenceAssessmentKey(assessment, index) {
+  // UID plus date keeps separate class periods and recurring events distinct.
+  // The fallback includes the data position when an event has no UID.
+  return assessment.uid
+    ? `${assessment.uid}|${assessment.startDate}`
+    : `${assessment.startDate}|${assessment.className}|${String(
+        assessment.title ?? ""
+      )}|${index}`;
+}
+
+function canonicalCourse(value) {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\\s+/g, " ");
+}
+
+function assessmentIsEligibleForReminders(assessment, courses, excludedAssessments) {
+  return Boolean(
+    assessment &&
+    assessment.matchStatus === "matched" &&
+    courses.has(canonicalCourse(assessment.className)) &&
+    /^\\d{4}-\\d{2}-\\d{2}$/.test(assessment.startDate || "") &&
+    !excludedAssessments.has(preferenceAssessmentKey(assessment, 0))
+  );
+}
+
+async function sendEmail({ to, subject, text, html }) {
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": idempotencyKey
+      Authorization: `Bearer ${process.env.BREVO_API_KEY}`,
+      "Content-Type": "application/json"
     },
-    body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL, to: [to], subject, text, html })
+    body: JSON.stringify({
+      sender: { name: "Testday", email: process.env.BREVO_FROM_EMAIL },
+      to: [{ email: to }],
+      subject: subject,
+      textContent: text,
+      htmlContent: html
+    })
   });
-  if (!response.ok) throw new Error(`Resend returned HTTP ${response.status}`);
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => "");
+    throw new Error(`Brevo returned HTTP ${response.status}: ${errorBody.slice(0, 200)}`);
+  }
 }
 
 async function sendVerificationEmail({ to, token, preferenceId }) {
@@ -46,14 +85,13 @@ async function sendVerificationEmail({ to, token, preferenceId }) {
     to,
     subject: "Verify your Testday reminder email",
     text: `Click this link to verify your email and activate Testday reminders: ${verifyUrl}`,
-    html: `<p>Click the link below to verify your email and activate Testday reminders.</p><p><a href="${escapeHtml(verifyUrl)}">Verify my email</a></p>`,
-    idempotencyKey: `testday/verify/${preferenceId}`
+    html: `<p>Click the link below to verify your email and activate Testday reminders.</p><p><a href="${escapeHtml(verifyUrl)}">Verify my email</a></p>`
   });
 }
 
 function startReminderScheduler({ db, readAssessments }) {
   if (!isEmailConfigured()) {
-    console.log("Email reminders are off. Configure RESEND_API_KEY, RESEND_FROM_EMAIL, and PUBLIC_APP_URL to enable them.");
+    console.log("Email reminders are off. Configure BREVO_API_KEY, BREVO_FROM_EMAIL, and PUBLIC_APP_URL to enable them.");
     return;
   }
 
@@ -64,7 +102,8 @@ function startReminderScheduler({ db, readAssessments }) {
     try {
       const now = new Date();
       const preferences = db.prepare(`
-        SELECT id, email, courses, reminders, time, timezone, unsubscribe_token
+        SELECT id, email, courses, reminders, time, timezone, unsubscribe_token,
+               excluded_assessments
         FROM preferences WHERE reminders_enabled = 1
       `).all();
       const assessments = readAssessments();
@@ -72,9 +111,11 @@ function startReminderScheduler({ db, readAssessments }) {
       for (const preference of preferences) {
         let courses;
         let daysList;
+        let excludedAssessments;
         try {
-          courses = new Set(JSON.parse(preference.courses));
+          courses = new Set(JSON.parse(preference.courses).map(canonicalCourse));
           daysList = JSON.parse(preference.reminders);
+          excludedAssessments = new Set(JSON.parse(preference.excluded_assessments || "[]"));
         } catch {
           console.error(`Invalid reminder settings for preference ${preference.id}.`);
           continue;
@@ -85,15 +126,15 @@ function startReminderScheduler({ db, readAssessments }) {
         if (`${local.hour}:${local.minute}` < preference.time) continue;
 
         for (const [index, assessment] of assessments.entries()) {
-          if (!assessment || assessment.matchStatus !== "matched" ||
-              !courses.has(assessment.className) ||
-              !/^\d{4}-\d{2}-\d{2}$/.test(assessment.startDate || "")) continue;
+          if (!assessmentIsEligibleForReminders(assessment, courses, excludedAssessments)) continue;
 
           // UID plus date keeps separate class periods and recurring events distinct.
           // The fallback includes the data position when an event has no UID.
           const identity = assessment.uid
             ? `${assessment.uid}|${assessment.startDate}`
-            : `${assessment.startDate}|${assessment.className}|${assessment.title}|${index}`;
+            : `${assessment.startDate}|${assessment.className}|${String(
+                assessment.title ?? ""
+            )}|${index}`;
           const eventKey = crypto.createHash("sha256").update(identity).digest("hex");
 
           for (const daysBefore of daysList) {
@@ -113,7 +154,7 @@ function startReminderScheduler({ db, readAssessments }) {
             const attemptedAt = new Date().toISOString();
             if (delivery) {
               db.prepare(`UPDATE reminder_deliveries
-                SET status = 'sending', attempts = attempts + 1, last_attempt_at = ?, error = NULL
+                SET status = 'sending', attempts = attempts + 1, last_attempt_at = ?
                 WHERE id = ?`).run(attemptedAt, delivery.id);
             } else {
               db.prepare(`INSERT INTO reminder_deliveries
@@ -134,7 +175,7 @@ function startReminderScheduler({ db, readAssessments }) {
                 subject: `Testday reminder: ${course}`,
                 text: `${notice}\n${course}: ${title}\nDate: ${assessment.startDate}\n\nUnsubscribe: ${unsubscribe}`,
                 html: `<p>${escapeHtml(notice)}</p><p><strong>${escapeHtml(course)}</strong>: ${escapeHtml(title)}<br>Date: ${escapeHtml(assessment.startDate)}</p><p><a href="${escapeHtml(unsubscribe)}">Unsubscribe from Testday reminders</a></p>`,
-                idempotencyKey: `testday/${preference.id}/${eventKey}/${daysBefore}`
+                // idempotencyKey removed - Brevo handles this differently
               });
               db.prepare(`UPDATE reminder_deliveries SET status = 'accepted', sent_at = ?, error = NULL
                 WHERE preference_id = ? AND event_key = ? AND days_before = ?`)
@@ -161,4 +202,11 @@ function startReminderScheduler({ db, readAssessments }) {
   console.log("Reminder scheduler started.");
 }
 
-module.exports = { isEmailConfigured, sendVerificationEmail, startReminderScheduler };
+module.exports = {
+  isEmailConfigured,
+  sendVerificationEmail,
+  startReminderScheduler,
+  // preferenceAssessmentKey,  // Not exported - internal helper
+  // assessmentIsEligibleForReminders,  // Internal helper
+  // localDateDaysBefore,  // Internal helper
+};

@@ -16,6 +16,7 @@ const steps = [
 const API_URL = "/api/preferences";
 const ASSESSMENTS_URL = "/api/upcoming-assessments";
 const COURSES_URL = "/api/courses";
+const CONFIRMATION_STORAGE_KEY = "testday-confirmation";
 
 const savedState = sessionStorage.getItem("testday-state");
 sessionStorage.removeItem("testday-state");
@@ -39,6 +40,7 @@ const continueButton = document.querySelector("#continue-button");
 const formActions = document.querySelector("#form-actions");
 
 let isSubmitting = false;
+let managementTokenForPage = "";
 let availableCourses = [];
 let coursesLoaded = false;
 let coursesLoadError = "";
@@ -360,29 +362,137 @@ function formatAssessmentDate(value) {
   });
 }
 
-function showConfirmation(assessments, previewError = "", verificationSent = false) {
-  const preview = assessments
-    .slice(0, 8)
-    .map(
-      (assessment) => `
-        <li class="assessment-item">
-          <strong>
-            ${escapeHtml(formatAssessmentDate(assessment.startDate))}
-          </strong>
+function assessmentKey(assessment) {
+  return assessment.uid
+    ? `${assessment.uid}|${assessment.startDate}`
+    : `${assessment.startDate}|${assessment.className}|${assessment.title}|${assessment.type}`;
+}
 
-          <span>
-            ${escapeHtml(assessment.title)}
-          </span>
+function hiddenAssessmentsStorageKey() {
+  return `testday-hidden-assessments:${state.email.trim().toLowerCase()}`;
+}
 
-          <small>
-            ${escapeHtml(assessment.className)}
-            ·
-            ${escapeHtml(assessment.type)}
-          </small>
-        </li>
-      `,
-    )
-    .join("");
+function readHiddenAssessmentKeys() {
+  try {
+    const value = JSON.parse(localStorage.getItem(hiddenAssessmentsStorageKey()) || "[]");
+    return new Set(Array.isArray(value) ? value : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function countdownLabel(startDate, today) {
+  const [year, month, day] = startDate.split("-").map(Number);
+  const [todayYear, todayMonth, todayDay] = today.split("-").map(Number);
+  const testTime = Date.UTC(year, month - 1, day);
+  const todayTime = Date.UTC(todayYear, todayMonth - 1, todayDay);
+  const days = Math.round((testTime - todayTime) / 86_400_000);
+
+  if (days <= 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return `In ${days} days`;
+}
+
+function renderUpcomingAssessments(assessments, today, hiddenKeys = readHiddenAssessmentKeys()) {
+  const upcoming = assessments.filter((assessment) => !hiddenKeys.has(assessmentKey(assessment)));
+  const hidden = assessments.filter((assessment) => hiddenKeys.has(assessmentKey(assessment)));
+
+  const renderItems = (items, action) => items.map((assessment) => `
+    <li class="assessment-item">
+      <div class="assessment-details">
+        <div class="assessment-title-row">
+          <strong>${escapeHtml(assessment.title)}</strong>
+          <span class="assessment-countdown">${escapeHtml(countdownLabel(assessment.startDate, today))}</span>
+        </div>
+        <span class="assessment-meta">
+          ${escapeHtml(assessment.className)} · ${escapeHtml(assessment.type)} · ${escapeHtml(formatAssessmentDate(assessment.startDate))}
+        </span>
+      </div>
+      <button class="assessment-action" type="button" data-assessment-action="${action}" data-assessment-key="${escapeHtml(assessmentKey(assessment))}">
+        ${action === "hide" ? "Hide" : "Restore"}
+      </button>
+    </li>
+  `).join("");
+
+  const list = document.querySelector("#assessment-list");
+  const hiddenList = document.querySelector("#hidden-assessment-list");
+  const count = document.querySelector("#upcoming-count");
+  const hiddenSection = document.querySelector("#hidden-assessments");
+  if (!list || !hiddenList || !count || !hiddenSection) return;
+
+  count.textContent = `${upcoming.length} upcoming ${upcoming.length === 1 ? "test" : "tests"}`;
+  list.innerHTML = upcoming.length
+    ? renderItems(upcoming, "hide")
+    : '<li class="assessment-empty">No tests showing. You can restore any hidden tests below.</li>';
+  hiddenList.innerHTML = renderItems(hidden, "restore");
+  hiddenSection.hidden = hidden.length === 0;
+
+  document.querySelectorAll("[data-assessment-action]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const key = button.dataset.assessmentKey;
+      const shouldHide = button.dataset.assessmentAction === "hide";
+      button.disabled = true;
+
+      try {
+        if (!managementTokenForPage) {
+          throw new Error("Refresh the page after setting up reminders, then try again.");
+        }
+        const response = await fetch(
+          `/api/preferences/${encodeURIComponent(managementTokenForPage)}/excluded-assessments`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ assessmentKey: key, hidden: shouldHide }),
+          },
+        );
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.error || "Could not update this test.");
+        }
+
+        if (shouldHide) hiddenKeys.add(key);
+        else hiddenKeys.delete(key);
+        try {
+          localStorage.setItem(hiddenAssessmentsStorageKey(), JSON.stringify([...hiddenKeys]));
+        } catch {
+          // The reminder preference was updated even if this browser blocks storage.
+        }
+        renderUpcomingAssessments(assessments, today, hiddenKeys);
+      } catch (error) {
+        const status = document.querySelector("#assessment-status");
+        if (status) {
+          status.textContent = error instanceof Error
+            ? error.message
+            : "Could not update this test. Check your connection and try again.";
+        }
+        button.disabled = false;
+      }
+    });
+  });
+}
+
+function showConfirmation(assessments, previewError = "", verificationSent = false, schoolDate = "", managementToken = "") {
+  managementTokenForPage = managementToken;
+
+  try {
+    localStorage.setItem(CONFIRMATION_STORAGE_KEY, JSON.stringify({
+      assessments,
+      previewError,
+      verificationSent,
+      schoolDate,
+      managementToken,
+      formState: state,
+    }));
+  } catch {
+    // The current confirmation remains usable if browser storage is unavailable.
+  }
+
+  const coursesWithTests = new Set(assessments.map(assessment => assessment.className));
+  const coursesWithoutTests = [...new Set(state.courses.map(course => course.name.trim()))]
+    .filter(course => course && !coursesWithTests.has(course));
+  const missingCourseNote = coursesWithoutTests.length
+    ? `<p class="assessment-help">No upcoming tests are currently listed for: ${coursesWithoutTests.map(escapeHtml).join(", ")}. The class is in Testday’s catalog, but the calendar may not have a future test for it yet.</p>`
+    : "";
 
   let assessmentSection = "";
 
@@ -396,35 +506,29 @@ function showConfirmation(assessments, previewError = "", verificationSent = fal
   } else if (assessments.length > 0) {
     assessmentSection = `
       <section class="assessment-preview">
-        <h2>Upcoming assessments</h2>
-
-        <p>
-          We found ${assessments.length}
-          upcoming assessment${assessments.length === 1 ? "" : "s"}
-          for your selected classes.
-        </p>
-
-        <ul class="assessment-list">
-          ${preview}
-        </ul>
-
-        ${
-          assessments.length > 8
-            ? `
-              <p>
-                Showing the next 8.
-                There are ${assessments.length - 8} more.
-              </p>
-            `
-            : ""
-        }
+        <div class="assessment-heading">
+          <div>
+            <h2>Your upcoming tests</h2>
+            <p id="upcoming-count"></p>
+          </div>
+          <span class="assessment-calendar-note">Based on the school calendar</span>
+        </div>
+        <ul class="assessment-list" id="assessment-list"></ul>
+        <p class="assessment-status" id="assessment-status" role="alert"></p>
+        <section class="hidden-assessments" id="hidden-assessments" hidden>
+          <h3>Hidden tests</h3>
+          <ul class="assessment-list" id="hidden-assessment-list"></ul>
+        </section>
+        <p class="assessment-help">Hide a test to remove it from your list and stop future email reminders for that test. You can restore it here.</p>
+        ${missingCourseNote}
       </section>
     `;
   } else {
     assessmentSection = `
       <p class="confirmation-message">
-        No upcoming assessments matched your selected classes
-        in the current calendar data.
+        No upcoming tests matched your selected classes in the school calendar.
+        ${coursesWithoutTests.length ? `Selected classes: ${coursesWithoutTests.map(escapeHtml).join(", ")}.` : ""}
+        They are in Testday’s catalog, but there may not be a future test listed yet.
       </p>
     `;
   }
@@ -469,6 +573,18 @@ function showConfirmation(assessments, previewError = "", verificationSent = fal
     </section>
   `;
 
+  if (!previewError && assessments.length > 0) {
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(schoolDate)
+      ? schoolDate
+      : new Intl.DateTimeFormat("en-CA", {
+          timeZone: "America/New_York",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date());
+    renderUpcomingAssessments(assessments, today);
+  }
+
   document
     .querySelector("#edit-reminders")
     .addEventListener("click", () => {
@@ -478,6 +594,7 @@ function showConfirmation(assessments, previewError = "", verificationSent = fal
         "testday-state",
         JSON.stringify(state),
       );
+      localStorage.removeItem(CONFIRMATION_STORAGE_KEY);
 
       window.location.reload();
     });
@@ -536,6 +653,7 @@ async function submitPreferences() {
         reminders: state.reminders,
         time: state.time,
         timezone: state.timezone,
+        excludedAssessments: [...readHiddenAssessmentKeys()],
       }),
     });
 
@@ -550,6 +668,7 @@ async function submitPreferences() {
 
     let assessments = [];
     let previewError = "";
+    let schoolDate = "";
 
     try {
       const assessmentResponse = await fetch(
@@ -574,6 +693,7 @@ async function submitPreferences() {
       }
 
       assessments = assessmentResult.assessments;
+      schoolDate = assessmentResult.schoolDate || "";
     } catch (error) {
       previewError =
         error instanceof Error
@@ -585,6 +705,8 @@ async function submitPreferences() {
       assessments,
       previewError,
       result.verificationSent === true,
+      schoolDate,
+      result.managementToken || "",
     );
   } catch (error) {
     showError(
@@ -626,5 +748,56 @@ backButton.addEventListener("click", () => {
   renderStep();
 });
 
-renderStep();
-loadCourses();
+let savedConfirmation = null;
+try {
+  savedConfirmation = JSON.parse(localStorage.getItem(CONFIRMATION_STORAGE_KEY) || "null");
+} catch {
+  savedConfirmation = null;
+}
+
+if (
+  savedConfirmation &&
+  Array.isArray(savedConfirmation.assessments) &&
+  savedConfirmation.formState &&
+  typeof savedConfirmation.formState.email === "string"
+) {
+  Object.assign(state, savedConfirmation.formState);
+  showConfirmation(
+    savedConfirmation.assessments,
+    savedConfirmation.previewError || "",
+    savedConfirmation.verificationSent === true,
+    savedConfirmation.schoolDate || "",
+    savedConfirmation.managementToken || "",
+  );
+
+  const savedCourses = state.courses
+    .map((course) => course.name.trim())
+    .filter(Boolean);
+
+  if (savedCourses.length > 0) {
+    fetch(ASSESSMENTS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ courses: savedCourses }),
+    })
+      .then((response) => response.json().then((result) => ({ response, result })))
+      .then(({ response, result }) => {
+        if (!response.ok || !Array.isArray(result.assessments)) {
+          return;
+        }
+        showConfirmation(
+          result.assessments,
+          "",
+          savedConfirmation.verificationSent === true,
+          result.schoolDate || savedConfirmation.schoolDate || "",
+          savedConfirmation.managementToken || "",
+        );
+      })
+      .catch(() => {
+        // Keep the saved confirmation list if the calendar cannot be refreshed.
+      });
+  }
+} else {
+  renderStep();
+  loadCourses();
+}
