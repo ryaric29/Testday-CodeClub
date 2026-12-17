@@ -54,7 +54,7 @@ jobs:
             git push
           fi
 
-  check-reminders:
+    check-reminders:
     runs-on: ubuntu-latest
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
 
