@@ -76,5 +76,5 @@ jobs:
         env:
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           BREVO_FROM_EMAIL: ${{ secrets.BREVO_FROM_EMAIL }}
-          PUBLIC_APP_URL: https://testday.your-username.github.io
+          PUBLIC_APP_URL: https://ryaric29.github.io/Testday-CodeClub/
         run: node check-reminders.js
