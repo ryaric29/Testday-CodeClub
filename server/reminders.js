@@ -27,14 +27,15 @@ function isEmailConfigured() {
   );
 }
 
-function preferenceAssessmentKey(assessment, index) {
-  // UID plus date keeps separate class periods and recurring events distinct.
-  // The fallback includes the data position when an event has no UID.
+function preferenceAssessmentKey(assessment) {
+  // Keep this format in sync with the browser's assessmentKey helper.
+  // UID plus date distinguishes recurring events; the fallback uses the
+  // assessment fields available to both the browser and server.
   return assessment.uid
     ? `${assessment.uid}|${assessment.startDate}`
     : `${assessment.startDate}|${assessment.className}|${String(
         assessment.title ?? ""
-      )}|${index}`;
+      )}|${String(assessment.type ?? "")}`;
 }
 
 function canonicalCourse(value) {
@@ -206,7 +207,7 @@ module.exports = {
   isEmailConfigured,
   sendVerificationEmail,
   startReminderScheduler,
-  // preferenceAssessmentKey,  // Not exported - internal helper
+  preferenceAssessmentKey,
   // assessmentIsEligibleForReminders,  // Internal helper
   // localDateDaysBefore,  // Internal helper
 };

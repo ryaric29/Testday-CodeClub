@@ -3,7 +3,6 @@ name: Update Testday Calendar
 on:
   schedule:
     - cron: "17 10 * * *"    # daily at 10:17 UTC - calendar update
-    - cron: "0 * * * *"       # hourly - check due reminders & send emails
   workflow_dispatch:
 
 permissions:
@@ -54,27 +53,3 @@ jobs:
             git push
           fi
 
-  check-reminders:
-    runs-on: ubuntu-latest
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-
-    steps:
-      - name: Get Testday code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Install dependencies
-        working-directory: server
-        run: npm ci
-
-      - name: Check due reminders and send emails via Brevo
-        working-directory: server
-        env:
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
-          BREVO_FROM_EMAIL: ${{ secrets.BREVO_FROM_EMAIL }}
-          PUBLIC_APP_URL: https://ryaric29.github.io/Testday-CodeClub/
-        run: node check-reminders.js

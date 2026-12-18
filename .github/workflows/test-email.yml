@@ -1,0 +1,23 @@
+name: Test Testday Email
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-test-email:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get Testday code
+        uses: actions/checkout@v4
+
+      - name: Send one test email through Brevo
+        working-directory: server
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_FROM_EMAIL: ${{ secrets.BREVO_FROM_EMAIL }}
+          PUBLIC_APP_URL: https://ryaric29.github.io/Testday-CodeClub/
+          TEST_EMAIL_TO: ${{ secrets.TEST_EMAIL_TO }}
+        run: node send-test-email.js
